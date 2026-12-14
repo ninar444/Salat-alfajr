@@ -1,0 +1,468 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صلاة الفجر 🌙</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 22px 14px;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(160deg, #172b4d, #526b91);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  background: #fffaf4;
+  border-radius: 24px;
+  padding: 24px 18px;
+  text-align: center;
+  box-shadow: 0 12px 35px #0003;
+}
+
+h1 { color: #263f64; }
+h2 { color: #344f75; font-size: 19px; }
+
+.subtitle { color: #777; line-height: 1.8; }
+
+input, button {
+  width: 100%;
+  padding: 14px;
+  margin: 8px 0;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+input { border: 1px solid #ddd; }
+
+button {
+  border: none;
+  background: #344f75;
+  color: white;
+  cursor: pointer;
+}
+
+button:disabled { opacity: .5; }
+
+.person {
+  background: #f1f3f8;
+  padding: 16px;
+  margin: 14px 0;
+  border-radius: 15px;
+  text-align: right;
+}
+
+.status {
+  margin-top: 9px;
+  font-weight: bold;
+}
+
+.done {
+  background: #e8f4e8;
+  color: #28633b;
+}
+
+.streak {
+  background: #fff0d9;
+  color: #86551c;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 12px;
+  text-align: center;
+  font-weight: bold;
+}
+
+.history {
+  background: #fff;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 2;
+  white-space: pre-line;
+}
+
+.small {
+  font-size: 13px;
+  color: #888;
+}
+
+#app { display: none; }
+#message { color: #a04444; min-height: 24px; }
+</style>
+</head>
+
+<body>
+<div class="card">
+
+  <div style="font-size:42px">🌙</div>
+  <h1>صلاة الفجر</h1>
+  <p class="subtitle">
+    موعدنا مع ربنا، ونشجّع بعض كل يوم 💙
+  </p>
+
+  <section id="login">
+    <input id="email" type="email"
+      placeholder="الإيميل" autocomplete="username">
+
+    <input id="password" type="password"
+      placeholder="كلمة مرور التطبيق"
+      autocomplete="current-password">
+
+    <button id="loginBtn">تسجيل الدخول</button>
+    <p class="small">استخدمي إيميلك وكلمة مرور التطبيق.</p>
+  </section>
+
+  <section id="app">
+    <p id="welcome"></p>
+    <p id="today"></p>
+
+    <div class="person">
+      <h2>يزن 💙</h2>
+      <div id="yazanStatus" class="status">جاري التحميل...</div>
+      <div id="yazanStreak" class="streak">
+        الاستمرارية: جاري الحساب...
+      </div>
+      <div id="yazanHistory" class="history">
+        جاري تحميل السجل...
+      </div>
+    </div>
+
+    <div class="person">
+      <h2>نينار 🌸</h2>
+      <div id="ninarStatus" class="status">جاري التحميل...</div>
+      <div id="ninarStreak" class="streak">
+        الاستمرارية: جاري الحساب...
+      </div>
+      <div id="ninarHistory" class="history">
+        جاري تحميل السجل...
+      </div>
+    </div>
+
+    <button id="doneBtn">
+      الحمد لله، صلّيت الفجر 🤍
+    </button>
+
+    <button id="undoBtn" style="background:#888">
+      إلغاء علامة الصلاة
+    </button>
+
+    <button id="logoutBtn" style="background:#eee;color:#333">
+      تسجيل الخروج
+    </button>
+
+    <p class="small">الله يتقبّل منّا ومنكم 🤲</p>
+  </section>
+
+  <p id="message"></p>
+</div>
+
+<script type="module">
+
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+  getDatabase,
+  ref,
+  set,
+  remove,
+  onValue
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// إعدادات Firebase
+// تأكد أن هذه القيم من إعدادات مشروعك نفسه.
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCBvTInPGvtUFyJPN-HtCGIthPJEtOpY70",
+  authDomain: "salat-alfajr.firebaseapp.com",
+  databaseURL: "https://salat-alfajr-default-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "salat-alfajr",
+  storageBucket: "salat-alfajr.firebasestorage.app",
+  messagingSenderId: "844108423810",
+  appId: "1:844108423810:web:ca664745377d0056408a9b"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const db = getDatabase(firebaseApp);
+
+// الحسابات المسموح لها بالدخول
+const uidYazan = "bqCVnRoZCvX5We68LFL1ZISsDKF3";
+const uidNinar = "gjGUTS3Pr5P8FS7w3hAiwM6hbZx2";
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let stopListening = null;
+let allData = {};
+
+// التاريخ
+function dateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return year + "-" + month + "-" + day;
+}
+
+function dateFromOffset(offset) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return d;
+}
+
+function todayKey() {
+  return dateKey(new Date());
+}
+
+function showMessage(text) {
+  $("message").textContent = text;
+}
+
+// حساب الاستمرارية
+function calculateStreak(uid) {
+  const todayDone =
+    allData[todayKey()]?.[uid]?.done === true;
+
+  const startOffset = todayDone ? 0 : -1;
+  let count = 0;
+
+  for (let offset = startOffset; offset >= -3650; offset--) {
+    const key = dateKey(dateFromOffset(offset));
+    const isDone = allData[key]?.[uid]?.done === true;
+
+    if (!isDone) break;
+    count++;
+  }
+
+  return count;
+}
+
+// سجل آخر 7 أيام
+function renderHistory(uid, elementId) {
+  const lines = [];
+
+  for (let offset = 0; offset >= -6; offset--) {
+    const key = dateKey(dateFromOffset(offset));
+    const done = allData[key]?.[uid]?.done === true;
+
+    const label =
+      offset === 0 ? "اليوم" :
+      offset === -1 ? "أمس" : key;
+
+    lines.push(
+      label + " : " +
+      (done ? "تمت الصلاة 🤍" : "لم تُسجّل بعد")
+    );
+  }
+
+  $(elementId).textContent =
+    "سجل آخر 7 أيام\n" + lines.join("\n");
+}
+
+// تحديث معلومات كل شخص
+function updatePerson(uid, statusId, streakId, historyId) {
+  const done =
+    allData[todayKey()]?.[uid]?.done === true;
+
+  const status = $(statusId);
+
+  status.textContent = done
+    ? "الحمد لله، تمّت الصلاة 🤍"
+    : "لسّه ما تأكّدت الصلاة";
+
+  status.parentElement.classList.toggle("done", done);
+
+  const streak = calculateStreak(uid);
+
+  $(streakId).textContent =
+    "🔥 الاستمرارية: " + streak + " يوم متتالي";
+
+  renderHistory(uid, historyId);
+}
+
+// تحديث الشاشة
+function refreshScreen() {
+  updatePerson(
+    uidYazan,
+    "yazanStatus",
+    "yazanStreak",
+    "yazanHistory"
+  );
+
+  updatePerson(
+    uidNinar,
+    "ninarStatus",
+    "ninarStreak",
+    "ninarHistory"
+  );
+
+  $("today").textContent =
+    "تاريخ اليوم: " + todayKey();
+}
+
+// قراءة البيانات من Firebase
+function listenToData() {
+  if (stopListening) {
+    stopListening();
+  }
+
+  // المسار متوافق مع قواعد البيانات التي تستخدم التاريخ ثم UID
+  stopListening = onValue(
+    ref(db, "/"),
+    snapshot => {
+      allData = snapshot.val() || {};
+      refreshScreen();
+      showMessage("");
+    },
+    error => {
+      showMessage(
+        "تعذّر تحميل البيانات: " + error.message
+      );
+    }
+  );
+}
+
+// تسجيل الدخول
+$("loginBtn").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  const password = $("password").value;
+
+  if (!email || !password) {
+    showMessage("اكتبي الإيميل وكلمة المرور أولاً.");
+    return;
+  }
+
+  $("loginBtn").disabled = true;
+  showMessage("");
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    showMessage(
+      "تعذّر تسجيل الدخول. تأكدي من الإيميل وكلمة المرور."
+    );
+  } finally {
+    $("loginBtn").disabled = false;
+  }
+});
+
+// متابعة حالة الحساب
+onAuthStateChanged(auth, user => {
+  currentUser = user;
+
+  if (user) {
+    const allowed =
+      user.uid === uidYazan ||
+      user.uid === uidNinar;
+
+    if (!allowed) {
+      showMessage("هذا الحساب غير مسموح له بالدخول.");
+      signOut(auth);
+      return;
+    }
+
+    $("login").style.display = "none";
+    $("app").style.display = "block";
+
+    $("welcome").textContent =
+      user.uid === uidYazan
+        ? "أهلاً يزن 💙"
+        : "أهلاً نينار 🌸";
+
+    listenToData();
+
+  } else {
+    if (stopListening) {
+      stopListening();
+      stopListening = null;
+    }
+
+    allData = {};
+    $("login").style.display = "block";
+    $("app").style.display = "none";
+  }
+});
+
+// تسجيل الصلاة
+$("doneBtn").addEventListener("click", async () => {
+  if (!currentUser) return;
+
+  $("doneBtn").disabled = true;
+
+  try {
+    await set(
+      ref(db, todayKey() + "/" + currentUser.uid),
+      {
+        done: true,
+        updatedAt: Date.now()
+      }
+    );
+
+    showMessage("الله يتقبّل منك 🤍");
+
+  } catch (error) {
+    showMessage(
+      "ما قدرنا نحفظ الصلاة: " + error.message
+    );
+  } finally {
+    $("doneBtn").disabled = false;
+  }
+});
+
+// إلغاء تسجيل الصلاة
+$("undoBtn").addEventListener("click", async () => {
+  if (!currentUser) return;
+
+  $("undoBtn").disabled = true;
+
+  try {
+    await remove(
+      ref(db, todayKey() + "/" + currentUser.uid)
+    );
+
+    showMessage("تم إلغاء علامة الصلاة.");
+
+  } catch (error) {
+    showMessage(
+      "ما قدرنا نلغي التسجيل: " + error.message
+    );
+  } finally {
+    $("undoBtn").disabled = false;
+  }
+});
+
+// تسجيل الخروج
+$("logoutBtn").addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    showMessage("تم تسجيل الخروج.");
+  } catch (error) {
+    showMessage("تعذّر تسجيل الخروج.");
+  }
+});
+
+</script>
+</body>
+</html>
